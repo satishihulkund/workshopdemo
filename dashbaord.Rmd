@@ -188,5 +188,191 @@ conditionalPanel(
 )
 ```
 
+###
+
+```{r,include=F}
+library(dplyr)
+
+ctsummarise<- function(data,
+                                   filter_expr,
+                                   ...,
+                                   summary_var,
+                                   na_rm = TRUE) {
+  data %>%
+    filter({{ filter_expr }}) %>%
+    group_by(...) %>%
+    summarise(
+      n = n(),
+      mean = mean({{ summary_var }}, na.rm = na_rm),
+      sd = sd({{ summary_var }}, na.rm = na_rm),
+      median = median({{summary_var}},na.rm = na_rm),
+      min = min({{ summary_var }}, na.rm = na_rm),
+      max = max({{ summary_var }}, na.rm = na_rm),
+      .groups = "drop"
+    )
+}
+
+library(dplyr)
+library(tidyr)
+
+format_clinical_summary <- function(summary_df,
+                                    col_var = NULL,
+                                    digits_mean = 1,
+                                    digits_sd = 2,
+                                    digits_median=1,
+                                    digits_minmax = 1,
+                                    missing_text = "NE") {
+  fmt_num <- function(x, d) {
+    ifelse(is.na(x), missing_text, formatC(round(x, d), format = "f", digits = d))
+  }
+  
+  # Build clinical summary strings: n, Mean (SD), Min - Max
+  formatted <- summary_df %>%
+    mutate(
+      n_str = ifelse(is.na(n), "0", as.character(as.integer(n))),
+      mean_sd = ifelse(
+        is.na(mean) | is.na(sd),
+        missing_text,
+        paste0(fmt_num(mean, digits_mean), " (", fmt_num(sd, digits_sd), ")")
+      ),
+      min_max = ifelse(
+        is.na(min) | is.na(max),
+        missing_text,
+        paste0(fmt_num(min, digits_minmax), " - ", fmt_num(max, digits_minmax))
+      ),
+      median=ifelse(
+        is.na(median),
+        missing_text,
+        paste0(fmt_num(median, digits_median))
+      )
+    )
+  
+  # Optional: pivot a treatment or column variable side-by-side for clinical TLF tables
+  if (!is.null(col_var)) {
+    col_sym <- rlang::ensym(col_var)
+    id_cols <- setdiff(names(summary_df), c(rlang::as_string(col_sym), "n", "mean", "sd","median","min", "max"))
+    
+    wide_df <- formatted %>%
+      select(all_of(id_cols), !!col_sym, n_str, mean_sd, min_max) %>%
+      pivot_wider(
+        id_cols = all_of(id_cols),
+        names_from = !!col_sym,
+        values_from = c(n_str, mean_sd, min_max),
+        names_glue = "{.value} [{!!col_sym}]"
+      )
+    return(wide_df)
+  }
+  
+  # Default: clean long clinical table structure
+  id_cols <- setdiff(names(summary_df), c("n", "mean", "sd", "median","min", "max"))
+  formatted %>%
+    select(
+      all_of(id_cols),
+      `n` = n_str,
+      `Mean (SD)` = mean_sd,
+      `Median` = median,
+      `Min - Max` = min_max
+    )
+}
+
+df1<-ctsummarise(ex_advs,PARAMCD=='DIABP',ARM,AVISIT,summary_var=AVAL)
+
+clin_long <- format_clinical_summary(
+  summary_df = df1,
+  digits_mean = 1,
+  digits_sd = 2,
+  digits_minmax = 1
+)
+
+library(flextable)
+
+k<-clin_long%>%as_grouped_data(groups = c("ARM"))%>%flextable()
+
+
+
+```
+
+New expolration
+====================================
+
+```{r,include=F}
+library(dplyr)
+library(tidyr)
+library(rlang)
+
+
+format_clinical_stacked <- function(summary_df,
+                                    arm_var = ARM,
+                                    digits_mean = 1,
+                                    digits_sd = 2,
+                                    digits_median = 1,
+                                    digits_minmax = 1,
+                                    missing_text = "NE") {
+  fmt_num <- function(x, d) {
+    ifelse(is.na(x), missing_text, formatC(round(x, d), format = "f", digits = d))
+  }
+
+  arm_q <- enquo(arm_var)
+  arm_name <- if (quo_is_symbol(arm_q)) {
+    as_string(quo_get_expr(arm_q))
+  } else {
+    eval_tidy(arm_q)
+  }
+  arm_sym <- sym(arm_name)
+
+  stat_cols <- c("n", "mean", "sd", "median", "min", "max")
+  id_cols <- setdiff(names(summary_df), c(arm_name, stat_cols))
+
+  summary_df %>%
+    mutate(
+      `n` = ifelse(is.na(n), "0", as.character(as.integer(n))),
+      `Mean (SD)` = ifelse(
+        is.na(mean) | is.na(sd),
+        missing_text,
+        paste0(fmt_num(mean, digits_mean), " (", fmt_num(sd, digits_sd), ")")
+      ),
+      `Median` = ifelse(
+        is.na(median),
+        missing_text,
+        fmt_num(median, digits_median)
+      ),
+      `Min - Max` = ifelse(
+        is.na(min) | is.na(max),
+        missing_text,
+        paste0(fmt_num(min, digits_minmax), " - ", fmt_num(max, digits_minmax))
+      )
+    ) %>%
+    select(all_of(id_cols), !!arm_sym, `n`, `Mean (SD)`, `Median`, `Min - Max`) %>%
+    pivot_longer(
+      cols = c(`n`, `Mean (SD)`, `Median`, `Min - Max`),
+      names_to = "Statistic",
+      values_to = "Value"
+    ) %>%
+    pivot_wider(
+      id_cols = all_of(c(id_cols, "Statistic")),
+      names_from = !!arm_sym,
+      values_from = Value
+    )
+}
+```
+
+```{r}
+df1 <- ctsummarise(ex_advs, PARAMCD == "DIABP", ARM, AVISIT, summary_var = AVAL)
+
+clin_stacked <- format_clinical_stacked(
+  summary_df = df1,
+  arm_var = ARM,
+  digits_mean = 1,
+  digits_sd = 2,
+  digits_median = 1,
+  digits_minmax = 1
+)
+
+clin_stacked%>%as_grouped_data(groups = "AVISIT")%>%flextable()
+
+```
+
+
+
 
 
