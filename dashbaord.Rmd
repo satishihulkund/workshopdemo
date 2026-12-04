@@ -1,6 +1,6 @@
 ---
-title: "Clinical trial"
-author: "Satish"
+title: "Clinical trial data"
+author: "Satish I Hulkund"
 output: 
   flexdashboard::flex_dashboard:
     orientation: columns
