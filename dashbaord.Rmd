@@ -1,1 +1,192 @@
-Hii
+---
+title: "Clinical trial data"
+author: "Satish"
+output: 
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: fill
+runtime: shiny
+---
+
+```{r setup, include=FALSE}
+library(flexdashboard)
+library(rtables)
+library(kableExtra)
+library(ggplot2)
+library(plotly)
+library(dplyr)
+```
+
+Demographics
+=================================================
+Column
+--------------------------------------------------
+### Age
+```{r}
+age_p<-ex_adsl%>%
+  ggplot(aes(x=AGE))+
+geom_histogram()
+
+ggplotly(age_p)
+```
+
+### Sex
+```{r}
+sex_p<-ex_adsl%>%
+  ggplot(aes(x=SEX,colour = ARM))+
+  geom_bar()
+
+ggplotly(sex_p)
+```
+
+Column
+--------------------------------------------------
+### Race
+```{r}
+ex_adsl%>%ggplot(aes(x=RACE,colour = ARM))+
+  geom_bar()+theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1,
+      vjust = 1,
+      size = 10
+    )
+  )
+  
+```
+
+
+### Country
+
+```{r}
+
+```
+
+
+
+Vital signs
+=================================================
+
+Column
+-------------------------------------------------
+### Diastolic BP
+
+```{r}
+ex_advs%>%filter(PARAMCD=="DIABP")%>%
+  ggplot(aes(x=AVISIT,y=AVAL,color=ARM))+
+  geom_boxplot()
+```
+
+
+Column
+-------------------------------------------------
+### Systolic BP
+
+
+
+
+Vital signs interactive
+==============================================
+
+
+Sidebar {.sidebar data-width=270}
+-----------------------------------------------------------------------
+```{r sidebar_filters}
+
+selectInput(
+  inputId = "param_sel",
+  label = "Parameter (PARAMCD):",
+  choices = levels(ex_advs$PARAM),
+  selected = levels(ex_advs$PARAM)[1])
+
+checkboxGroupInput(
+  inputId = "arm_sel",
+  label = "Treatment Arm (ARM):",
+  choices = levels(ex_advs$ARM),
+  selected = levels(ex_advs$ARM)
+)
+
+radioButtons(
+  inputId = "view_type",
+  label = "Select Output View:",
+  choices = c(
+    "Box Plot (by Time)" = "box",
+    "Summary Table (by Visit & Arm)" = "summary"
+  ),
+  selected = "box"
+)
+
+filtered_data <- reactive({
+ req(input$param_sel)
+  browser()
+  ex_advs %>%
+    filter(
+      PARAM == input$param_sel,
+      ARM %in% input$arm_sel
+    ) %>%
+    mutate(AVISIT = droplevels(AVISIT))
+})
+
+
+```
+
+
+### Boxplot
+------------------------------
+```{r}
+
+conditionalPanel(
+  condition = "input.view_type == 'box'",
+  renderPlot({
+    df <- filtered_data()
+    validate(need(nrow(df) > 0, "No records match the selected filters."))
+
+    ggplot(df, aes(x = AVISIT, y = AVAL, fill = ARM)) +
+      geom_boxplot(
+        position = position_dodge(width = 0.8),
+        alpha = 0.85,
+        outlier.size = 1.5
+      ) +
+      labs(
+        title = paste("Box Plot by Visit & Treatment -", input$param_sel),
+        x = "Visit / Time (AVISIT)",
+        y = paste("Analysis Value (AVAL) -", input$param_sel),
+        fill = "Treatment Arm"
+      ) +
+      theme_minimal(base_size = 12) +
+      theme(
+        axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1)
+      )
+  })
+)
+
+conditionalPanel(
+  condition = "input.view_type == 'summary'",
+  DT::renderDataTable({
+    df <- filtered_data()
+    validate(need(nrow(df) > 0, "No records match the selected filters."))
+
+    summary_df <- df %>%
+      group_by(AVISIT, ARM) %>%
+      summarise(
+        N = n(),
+        Mean = round(mean(AVAL, na.rm = TRUE), 2),
+        SD = round(sd(AVAL, na.rm = TRUE), 2),
+        Median = round(median(AVAL, na.rm = TRUE), 2),
+        IQR = round(IQR(AVAL, na.rm = TRUE), 2),
+        Min = round(min(AVAL, na.rm = TRUE), 2),
+        Max = round(max(AVAL, na.rm = TRUE), 2),
+        .groups = "drop"
+      )
+
+    DT::datatable(
+      summary_df,
+      rownames = FALSE,
+      options = list(pageLength = 15, scrollX = TRUE)
+    )
+  })
+)
+```
+
+
+
