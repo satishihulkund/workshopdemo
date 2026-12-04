@@ -1,5 +1,5 @@
 ---
-title: "Clinical trial data"
+title: "Clinical trial"
 author: "Satish"
 output: 
   flexdashboard::flex_dashboard:
