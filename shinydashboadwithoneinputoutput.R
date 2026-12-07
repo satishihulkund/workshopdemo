@@ -9,21 +9,22 @@ library(ggplot2)
 
 source("~/workshopdemo/functions.R")
 
-# 2. UI. dashboardPage() combines the header, sidebar, and body.
-ui <- dashboardPage(
-  header = dashboardHeader(title = "Adverse events"),
-  
-  # The sidebar holds the only input. Its value is available as input$top_n.
-  sidebar = dashboardSidebar(
-    sliderInput("top_n", "Number of event terms",
-                min = 1, max = 10, value = 8, step = 1)
-  ),
-  
-  # The body displays the plot that the server assigns to output$event_plot.
-  body = dashboardBody(
-    plotOutput("event_plot", height = "650px")
-  )
+
+header = dashboardHeader(title = "Adverse events")
+
+# The sidebar holds the only input. Its value is available as input$top_n.
+sidebar = dashboardSidebar(
+  sliderInput("top_n", "Number of event terms",
+              min = 1, max = 10, value = 8, step = 1)
 )
+
+# The body displays the plot that the server assigns to output$event_plot.
+body = dashboardBody(
+  plotOutput("event_plot", height = "650px")
+)
+
+# 2. UI. dashboardPage() combines the header, sidebar, and body.
+ui <- dashboardPage(header,sidebar,body)
 
 # 3. Server. Moving the slider changes input$top_n and redraws event_plot.
 server <- function(input, output) {
