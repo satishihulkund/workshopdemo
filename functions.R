@@ -78,3 +78,12 @@ summary_by_visit <- function(data, paramcd) {
     gt::tab_header(title = paste0(unique(stats$PARAM)," by visit and treatment arm")) |>
     gt::tab_source_note("n = number of observed measurements. SD = sample standard deviation.")
 }
+
+
+select_baseline <- function(data, code) {
+  rows <- filter(data, ITTFL == "Y", AVISITN == 0, PARAMCD == .env$code)
+  if (nrow(rows) == 0L) {
+    stop("No baseline records matched the requested parameter.")
+  }
+  rows
+}
