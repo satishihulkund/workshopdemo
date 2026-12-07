@@ -3,6 +3,8 @@ library(shinydashboard)
 library(dplyr)
 library(gtsummary)
 
+source("~/workshopdemo/functions.R")
+
 param_choices <- ex_advs |>
   filter(!is.na(PARAMCD), !is.na(AVISITN), !is.na(AVISIT), !is.na(ARM)) |>
   distinct(PARAMCD) |>
