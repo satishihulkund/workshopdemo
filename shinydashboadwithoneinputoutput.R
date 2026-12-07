@@ -7,7 +7,8 @@ library(shinydashboard)
 library(dplyr)
 library(ggplot2)
 
-source("~/functions.R")
+source("~/workshopdemo/functions.R")
+
 # 2. UI. dashboardPage() combines the header, sidebar, and body.
 ui <- dashboardPage(
   header = dashboardHeader(title = "Adverse events"),
