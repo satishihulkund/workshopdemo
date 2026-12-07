@@ -1,11 +1,17 @@
 library(shiny)
 library(shinydashboard)
 
-header<-dashboardHeader(title="My Dashboard")
-sidebar<-dashboardSidebar()
-body<-dashboardBody()
+# The three main components of dashboard are header sidebar body
+# create header,sidebar,body elements using dashboard function 
 
-ui<-dashboardPage(header,sidebar ,body)
+Header<-dashboardHeader()
+Sidebar<-dashboardSidebar()
+Body<-dashboardBody()
+
+# insert it header sidebar and body elements dashboardpage function
+# what are the other arguments in dashboardpage function ? customise as you need
+ui<-dashboardPage()
+
 server<-function(input,output){}
 
 shinyApp(ui, server)
