@@ -1,13 +1,13 @@
-# Deliverable: functions which returns both summary table and plot
-# use relevant debugging techniques to indentify bug and fix the code
-# load libraries and required function
+# Deliverable: functions which returns both summary table and plot ----
+# use relevant debugging techniques to indentify bug and fix the code ----
+# load libraries and required function ----
 library(dplyr)
 library(ggplot2)
 library(rtables)
+library(gt)
 source("~/workshopdemo/functions.R")
 
-advs<-ex_advs
-
+# Writing function which return chart and table for baseline measurements----
 build_baseline_charttable <- function(data, parameter) {
   
   rows <- select_baseline(data, code = parameter)
@@ -33,13 +33,18 @@ build_baseline_charttable <- function(data, parameter) {
       `Mean (SD)`              = sprintf("%.2f (%.2f)", mean, sd),
       Median                   = sprintf("%.2f", median),
       Range                    = sprintf("%.1f; %.2f", min, max)
+    )%>%
+    gt()%>%
+    tab_header(
+      title    = paste("Baseline", param_label),
+      subtitle = "Intention-to-Treat Population"
     )
   
   param_label <- unique(stats_df$PARAM)[1]
   
   # 3. Create dot plot object
   dot_plot <- ggplot(stats_df, aes(x = mean, y = ARM)) +
-    geom_point(size = 3.5, color = "navy") +
+    geom_point(size = 3.5, color = "navy") 
     labs(
       title = paste0("Baseline ", param_label, " by treatment arm"),
       x     = paste0("Mean ", param_label),
@@ -55,7 +60,7 @@ build_baseline_charttable <- function(data, parameter) {
 }
 
 # Run and inspect outputs
-chart_vs <- build_baseline_charttable(advs, "DIABP")
+chart_vs <- build_baseline_charttable(advs, "SYSBP")
 
 chart_vs$table
 chart_vs$plot
