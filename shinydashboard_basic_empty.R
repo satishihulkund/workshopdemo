@@ -1,6 +1,6 @@
 #loading required libraries----
 #Call shiny and shinydashboard packages in the R----
-
+rm(list=ls())
 library(shiny)
 library(shinydashboard)
 
@@ -16,7 +16,7 @@ Body<-dashboardBody()
 
 # insert it header sidebar and body elements into dashboardpage function
 # what are the other arguments in dashboardpage function ? customise as you need
-ui<-dashboardPage()
+ui<-dashboardPage(header=Header,sidebar = Sidebar,body=Body)
 
 server<-function(input,output){}
 

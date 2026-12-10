@@ -11,6 +11,7 @@ library(ggplot2)
 
 ex_adae <- formatters::ex_adae |>
   mutate(ACTARM = as.factor(ACTARM))
+
 ex_advs <- formatters::ex_advs
 
 # Match treatment labels across the actual arm in ADAE and the planned arm in ADVS.
@@ -25,37 +26,46 @@ param_choices <- ex_advs |>
   pull(PARAMCD) |>
   as.character()
 
+# Dashboard Header----
+header = dashboardHeader(title = "Events and vital signs")
 
-# 3. UI. dashboardPage() combines the header, sidebar, and body.
-ui <- dashboardPage(
- 
-   header = dashboardHeader(title = "Events and vital signs"),
-  
-  # Treatment controls both outputs. Top N and PARAMCD each control one output.
-  sidebar = dashboardSidebar(
-    checkboxGroupInput("treatments", "Treatment arms",
-                       choices = treatment_choices, selected = treatment_choices),
-    sliderInput("top_n", "Number of event terms",
-                min = 1, max = 10, value = 8, step = 1),
-    selectInput("paramcd", "Vital sign (PARAMCD)",
-                choices = param_choices, selected = "DIABP")
-  ),
-  
-  # Two equal columns on a single page, including in a narrow RStudio Viewer.
-  body = dashboardBody(
-    div(
-      style = "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;",
-      div(style = "overflow-x: auto;",
-          div(style = "min-width: 360px;", plotOutput("event_plot", height = "650px"))),
-      div(style = "max-height: 650px; overflow: auto;", gt::gt_output("visit_table"))
+# Dashbaord sidebar----
+sidebar = dashboardSidebar(
+  checkboxGroupInput("treatments", "Treatment arms",
+                     choices = treatment_choices, selected = treatment_choices),
+  sliderInput("top_n", "Number of event terms",
+              min = 1, max = 10, value = 8, step = 1),
+  selectInput("paramcd", "Vital sign (PARAMCD)",
+              choices = param_choices, selected = "DIABP")
+)
+
+#  Dashboard Body ----
+body <- dashboardBody(
+  fluidRow(
+    box(
+      title  = "Baseline Vital Signs Plot",
+      width  = 6,
+      height = 710, # 650px plot + ~60px box header padding
+      plotOutput("event_plot", height = "650px")
+    ),
+    box(
+      title  = "Summary Table",
+      width  = 6,
+      height = 710,
+      gt::gt_output("visit_table")
     )
   )
 )
 
+# 3. UI. dashboardPage() combines the header, sidebar, and body----
+ui <- dashboardPage(
+ header,sidebar,body)
+
 # 4. Server. Each output calls selected_treatments(), so either responds to a checkbox change.
 server <- function(input, output) {
+   
   
-  selected_treatments <- reactive({
+   selected_treatments <- reactive({
     validate(need(length(input$treatments) > 0L, "Select at least one treatment arm."))
     input$treatments
   })

@@ -1,14 +1,13 @@
 # Top adverse events | A Shiny app with one input and one plot
 # Install once: install.packages(c("shiny", "shinydashboard", "dplyr", "ggplot2", "formatters"))
 # From the folder containing this file, run shiny::runApp("top_events_app.R").
-
+rm(list=ls())
 library(shiny)
 library(shinydashboard)
 library(dplyr)
 library(ggplot2)
 
 source("~/workshopdemo/functions.R")
-
 
 header = dashboardHeader(title = "Adverse events")
 

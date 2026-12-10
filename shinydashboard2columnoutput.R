@@ -1,12 +1,13 @@
 # Adverse events and vital signs | Two inputs, one plot, and one summary table
 # Install once: install.packages(c("shiny", "shinydashboard", "dplyr", "tidyr", "ggplot2", "formatters", "gt"))
 # From the folder containing this file, run shiny::runApp("top_events_app.R").
-
+rm(list=ls())
 library(shiny)
 library(shinydashboard)
 library(dplyr)
 library(tidyr)
 library(ggplot2)
+source("~/workshopdemo/functions.R")
 
 ex_adae <- formatters::ex_adae
 ex_advs <- formatters::ex_advs
