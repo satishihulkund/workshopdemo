@@ -16,7 +16,7 @@ plot_top_events<- function(data, top_n = 5) {
   top_events <- data %>%
     filter(!is.na(AEDECOD)) %>%
     count(AEDECOD, sort = TRUE, name = "total") %>%
-    slice_head(n = top_n)
+    slice_head(n = 5)
   
   # add the necessary code for plotting the top events by arm
   
