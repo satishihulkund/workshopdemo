@@ -27,7 +27,7 @@ plot_top_events<- function(data, top_n = 5) {
   ggplot(top_events, aes(x = AEDECOD, y = events,fill=ACTARM)) +
     geom_col(position = dodge, width = 0.72) +
     geom_text(aes(label = events), position = dodge, hjust = -0.2, size = 3.5) +
-    scale_x_discrete(limits = as.character(top_events$AEDECOD)) +
+    scale_x_discrete(limits = rev(as.character(top_events$AEDECOD))) +
     scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
     scale_fill_brewer(palette = "Dark2") +
     coord_flip() +
