@@ -1,15 +1,17 @@
-# Deliverable: dot plot of baseline for a chosen paramter from adam dataset-----
-# for the intention-to-treat population, by planned treatment arm----
-
-# The functions are readily available use the function to create a plot----
-# if any unexpected error occurs use your debugging skill to identify the error----
-# Once the bug is identified fix the bug and create a report the plot----
+# Step 1 : Run the below lines of code program----
+# Step 2 : If any error occurs use traceback to identify where and when the error occurs----
+# Step 3 : fix the bug and run the code again----
 
 rm(list=ls())
 library(dplyr)
+library(rtables)
+library(tidyverse)
+
+# loading required function
 source("~/workshopdemo/functions.R")
 
-# function to create a table and chart
+advs<-ex_advs
+# function to create chart
 build_baseline_chart <- function(data,parameter) {
   
   rows <- select_baseline(data, code=parameter)
@@ -25,12 +27,7 @@ build_baseline_chart <- function(data,parameter) {
       min=min(AVAL,na.rm = TRUE),
       max=max(AVAL,na.rm=TRUE),
       .groups = "drop"
-    )%>%
-    transmute(`Number of participants`=paste(n),
-              `Mean SD`= paste(round(mean,2),"(",round(sd,2),")"),
-              Median=paste(round(median,2)),
-              `Range`= paste(round(min,1),";",round(max,2))
-              )
+    )
   
   dotchart(df$mean, 
            labels = as.character(unique(df$ARM)),
@@ -42,7 +39,6 @@ build_baseline_chart <- function(data,parameter) {
 
 chart_vs <- build_baseline_chart(advs,"Diastolic blood pressure")
 
-traceback()
 
  
  
