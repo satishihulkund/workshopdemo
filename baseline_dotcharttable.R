@@ -48,7 +48,7 @@ build_baseline_charttable <- function(data, parameter) {
   param_label <- unique(stats_df$PARAM)[1]
   
   # 3. Create dot plot object
-  dot_plot <- ggplot(stats_df, aes(x = mean, y = ARM)) +
+  dot_plot <- ggplot(summary_table, aes(x = mean, y = ARM)) +
     geom_point(size = 3.5, color = "navy") 
     labs(
       title = paste0("Baseline ", param_label, " by treatment arm"),
