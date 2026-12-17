@@ -12,25 +12,26 @@ param_choices <- ex_advs |>
   pull(PARAMCD) |>
   as.character()
 
-ui <- dashboardPage(
-  header = dashboardHeader(title = "Events and vital signs"),
+header = dashboardHeader(title = "Events and vital signs")
+
+sidebar = dashboardSidebar(
+  sliderInput("top_n", "Number of event terms",
+              min = 1, max = 10, value = 8, step = 1),
   
-  # The slider controls the adverse-event plot. The dropdown controls the table.
-  sidebar = dashboardSidebar(
-    sliderInput("top_n", "Number of event terms",
-                min = 1, max = 10, value = 8, step = 1),
-    selectInput("paramcd", "Vital sign (PARAMCD)",
-                choices = param_choices, selected = "DIABP")
-  ),
-  
-  body = dashboardBody(
-    plotOutput("event_plot", height = "650px"),
-    gt::gt_output("visit_table")
+  selectInput("paramcd", "Vital sign (PARAMCD)",
+              choices = param_choices, selected = "DIABP")
   )
+
+body = dashboardBody(
+  plotOutput("event_plot", height = "650px"),
+  gt::gt_output("visit_table")
 )
+
+ui <- dashboardPage(header,sidebar,body)
 
 # 4. Server. Each output reads only the input that controls it.
 server <- function(input, output) {
+  
   output$event_plot <- renderPlot({
     plot_top_events(ex_adae, top_n = input$top_n)
   })

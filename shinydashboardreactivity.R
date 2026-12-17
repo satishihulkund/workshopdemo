@@ -31,6 +31,7 @@ header = dashboardHeader(title = "Events and vital signs")
 
 # Dashbaord sidebar----
 sidebar = dashboardSidebar(
+
   checkboxGroupInput("treatments", "Treatment arms",
                      choices = treatment_choices, selected = treatment_choices),
   sliderInput("top_n", "Number of event terms",
@@ -58,8 +59,7 @@ body <- dashboardBody(
 )
 
 # 3. UI. dashboardPage() combines the header, sidebar, and body----
-ui <- dashboardPage(
- header,sidebar,body)
+ui <- dashboardPage(header,sidebar,body)
 
 # 4. Server. Each output calls selected_treatments(), so either responds to a checkbox change.
 server <- function(input, output) {
@@ -73,7 +73,9 @@ server <- function(input, output) {
   output$event_plot <- renderPlot({
     arms <- selected_treatments()
     events <- ex_adae |> filter(ACTARM %in% arms)
+    
     validate(need(any(!is.na(events$AEDECOD)), "No adverse events for the selected arms."))
+    
     plot_top_events(events, top_n = input$top_n)
   })
   
@@ -82,8 +84,10 @@ server <- function(input, output) {
     arms <- selected_treatments()
     vitals <- ex_advs |>
       filter(ARM %in% arms, !is.na(AVISITN), !is.na(AVISIT))
+    
     validate(need(input$paramcd %in% vitals$PARAMCD,
                   "No visits for this parameter in the selected arms."))
+    
     summary_by_visit(vitals, paramcd = input$paramcd)
   })
 }

@@ -1,4 +1,5 @@
-# What are the Top 3 most frequest adverse events
+# What are the Top 3 most frequest adverse events regardless of treatment.
+# What is distribution of events by treatment?
 
 # step 1 : Run the code----
 # step 2 : if any error occurs use traceback and indentify where the and when error occurs----
@@ -21,12 +22,12 @@ plot_top_events<- function(data, top_n = 5) {
     slice_head(n = 5)
   
   # add the necessary code for plotting the top events by arm
-  
+  arm_events<-
   
   
   dodge <- position_dodge(width = 0.8)
   
-  ggplot(top_events, aes(x = AEDECOD, y = events,fill=ACTARM)) +
+  ggplot(top_events, aes(x = AEDECOD, y = events)) +
     geom_col(position = dodge, width = 0.72) +
     geom_text(aes(label = events), position = dodge, hjust = -0.2, size = 3.5) +
     scale_x_discrete(limits = rev(as.character(top_events$AEDECOD))) +

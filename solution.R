@@ -1,11 +1,14 @@
+
 # excercise  solutions
 
-#1----
+#Excercise 1----
 #Using trace back inspect code. 
 #Check distinct param,paramcd in input dataset passs the correct the correct input
+
+
 build_baseline_chart(advs,"DIABP")
 
-#2----
+#Excercise 2----
 # move the param_label before summary table is being created
 # Instead of summary_table use the stats_df dataset in the ggplot
 #
@@ -77,8 +80,11 @@ chart_vs <- build_baseline_tableplot(ex_advs, "DIABP")
 chart_vs$table
 chart_vs$plot
 
-#3-----
+#Excercise 3-----
 #remove pipe opertaor from first block
+# use top_n in slide head
+# Use top_events in the ggplot 
+# specify y aesthtic inside aes() 
 rm(list = ls())
 library(dplyr)
 library(ggplot2)
@@ -95,8 +101,8 @@ plot_top_events <- function(data, top_n) {
       slice_head(n = top_n)%>%
       arrange(desc(total))
     
-    # Plotting from the data ----
     dodge <- position_dodge(width = 0.8)
+    
     ggplot(top_events , aes(x=AEDECOD,y=total)) +
       geom_col(position = dodge, width = 0.72) +
       geom_text(aes(label = total), position = dodge, hjust = -0.2, size = 3.5) +
@@ -110,15 +116,15 @@ plot_top_events <- function(data, top_n) {
       theme(legend.position = "bottom")
 }
 
-plot_top_events(ex_adae,top_n=5)
+plot_top_events(ex_adae,top_n=6)
 
-
-
-
-plot_top_events_trt<- function(data, top_n = 5) {
+# Excercise 4----
+plot_top_events_trt<- function(data, top_n) {
   
-  # Choose the same preferred terms for every arm using the overall event count.
-  top_events <- data %>%
+  adae <- data %>%
+    filter(SAFFL=="Y",!is.na(AEDECOD)) 
+  
+  top_events <- adae %>%
     filter(!is.na(AEDECOD)) %>%
     count(AEDECOD, sort = TRUE, name = "total") %>%
     slice_head(n = top_n)
@@ -138,7 +144,7 @@ plot_top_events_trt<- function(data, top_n = 5) {
     geom_text(aes(label = events), position = dodge, hjust = -0.2, size = 3.5) +
     scale_x_discrete(limits = rev(as.character(top_events$AEDECOD))) +
     scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
-    scale_fill_brewer(palette = "Dark2") +
+    # scale_fill_brewer(palette = "Dark2") +
     coord_flip() +
     labs(title = paste("Top", nrow(top_events), "adverse events by treatment arm"),
          x = "Adverse event preferred term", y = "Number of events",
@@ -147,6 +153,6 @@ plot_top_events_trt<- function(data, top_n = 5) {
     theme(legend.position = "bottom")
 }
 
-plot_top_events_trt(ex_adae,top_n=2)
+plot_top_events_trt(ex_adae,top_n=6)
 
 

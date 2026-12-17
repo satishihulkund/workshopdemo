@@ -45,6 +45,7 @@ ui <- dashboardPage(
 
 # 4. Server. Each output reads only the input that controls it.
 server <- function(input, output) {
+  
   output$event_plot <- renderPlot({
     plot_top_events(ex_adae, top_n = input$top_n)
   })
