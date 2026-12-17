@@ -52,7 +52,7 @@ server <- function(input, output) {
   
   output$visit_table <- gt::render_gt({
     req(input$paramcd)
-    summary_by_visit(ex_advs, paramcd = input$paramcd)
+    summary_by_visit(ex_advs, paramcd = input$paramcd)$table
   })
 }
 

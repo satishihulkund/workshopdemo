@@ -33,77 +33,62 @@ plot_top_events <- function(data, top_n = 5) {
     theme_minimal(base_size = 12) +
     theme(legend.position = "bottom")
 }
+
 summary_by_visit <- function(data, paramcd) {
-  # Supply the analysis population and visits of interest in data.
-  data <- ungroup(data)
   
-  rows <- data |>
-    filter(PARAMCD == .env$paramcd, !is.na(AVISITN), !is.na(AVISIT), !is.na(ARM))
+  # Filter to the selected parameter and non-missing records
+  df <- data |>
+    filter(PARAMCD == paramcd, !is.na(AVISITN), !is.na(AVISIT), !is.na(ARM), !is.na(AVAL))
   
-  if (nrow(rows) == 0L) {
-    stop("No eligible records for PARAMCD = ", paramcd, call. = FALSE)
-  }
+  PARAM<-df%>%distinct(PARAM)%>%pull()
   
-  # Calculate formatted statistics for the table and numeric stats for the plot.
-  # A single observation has a mean but no estimable sample SD.
-  stats <- rows |>
-    filter(!is.na(AVAL)) |>
-    group_by(AVISITN, AVISIT, ARM, PARAMCD, PARAM) |>
+  # Summarise numeric stats once
+  stats <- df |>
+    group_by(AVISITN, AVISIT,ARM) |>
     summarise(
-      n_num    = n(),
-      mean_num = mean(AVAL),
-      sd_num   = if (n() > 1L) sd(AVAL) else NA_real_,
-      n = as.character(n()),
-      `Mean (SD)` = sprintf("%.2f (%s)", mean(AVAL),
-                            if (n() > 1L) sprintf("%.3f", sd(AVAL)) else "-"),
-      Median = sprintf("%.2f", median(AVAL)),
-      `Min, Max` = if (n() > 0L) sprintf("%.2f, %.2f", min(AVAL), max(AVAL)) else "-",
+      n_val    = n(),
+      mean_val = mean(AVAL),
+      sd_val   = sd(AVAL),
+      n           = as.character(n()),
+      `Mean (SD)` = sprintf("%.2f (%.2f)", mean(AVAL), sd(AVAL)),
+      Median      = sprintf("%.2f", median(AVAL)),
+      `Min, Max`  = sprintf("%.2f, %.2f", min(AVAL), max(AVAL)),
       .groups = "drop"
-    )
+    ) |>
+    arrange(AVISITN, ARM)
   
-  param_label <- unique(stats$PARAM)
-  
-  # 1. Build the gt summary table
-  visits <- distinct(rows, AVISITN, AVISIT)
-  arms   <- data |> filter(!is.na(ARM)) |> distinct(ARM)
-  
-  tbl <- visits |>
-    cross_join(arms) |>
-    left_join(stats |> select(-n_num, -mean_num, -sd_num),
-              by = c("AVISITN", "AVISIT", "ARM")) |>
-    arrange(AVISITN, ARM) |>
-    mutate(n = coalesce(n, "0")) |>
-    pivot_longer(c(n, `Mean (SD)`, Median, `Min, Max`),
-                 names_to = "Statistic", values_to = "Value") |>
-    mutate(Value = coalesce(Value, "-")) |>
-    pivot_wider(names_from = ARM, values_from = Value) |>
-    select(-AVISITN, -PARAM, -PARAMCD) |>
-    gt::gt(groupname_col = "AVISIT", rowname_col = "Statistic") |>
-    gt::tab_header(title = paste0(param_label, " by visit and treatment arm")) |>
-    gt::tab_source_note("n = number of observed measurements. SD = sample standard deviation.")
-  
-  # 2. Build the Mean by Visit ggplot
-  plot_df <- stats |>
+  # 1. Clinical-style table: Statistics as rows, Treatment Arms as columns
+  tbl <- stats |>
+    select(AVISITN, AVISIT, ARM, n, `Mean (SD)`, Median, `Min, Max`) |>
+    pivot_longer(
+      cols = c(n, `Mean (SD)`, Median, `Min, Max`),
+      names_to = "Statistic",
+      values_to = "Value"
+    ) |>
+    pivot_wider(names_from = ARM, values_from = Value, values_fill = "-") |>
     arrange(AVISITN) |>
+    select(-AVISITN) |>
+    gt::gt(groupname_col = "AVISIT", rowname_col = "Statistic") |>
+    gt::tab_header(title = paste(PARAM, "by Visit and Treatment Arm")) |>
+    gt::tab_source_note("n = observed records. SD = sample standard deviation.")
+  
+  # 2. Mean by Visit Plot
+  plot_df <- stats |>
     mutate(AVISIT = factor(AVISIT, levels = unique(AVISIT)))
   
-  plt <- ggplot(plot_df, aes(x = AVISIT, y = mean_num, color = ARM, group = ARM)) +
-    geom_line(linewidth = 0.9) +
-    geom_point(size = 3) +
+  plt <- ggplot(plot_df, aes(x = AVISIT, y = mean_val, color = ARM, group = ARM)) +
+    geom_line() +
+    geom_point(size = 2.5) +
     labs(
-      title = paste("Mean", param_label, "by visit and treatment arm"),
+      title = paste("Mean", PARAM, "by Visit"),
       x = "Visit",
-      y = paste("Mean", param_label),
-      color = "Treatment Arm"
+      y = paste("Mean", PARAM),
+      color = "Arm"
     ) +
-    theme_minimal() +
-    theme(axis.text.x = element_text(angle = 30, hjust = 1))
+    theme_minimal()
   
-  # Return both objects in a named list
   list(table = tbl, plot = plt)
 }
-
-
 select_baseline <- function(data, code) {
   rows <- filter(data, ITTFL == "Y", AVISITN == 0, PARAMCD == .env$code)
   if (nrow(rows) == 0L) {

@@ -88,7 +88,7 @@ server <- function(input, output) {
     validate(need(input$paramcd %in% vitals$PARAMCD,
                   "No visits for this parameter in the selected arms."))
     
-    summary_by_visit(vitals, paramcd = input$paramcd)
+    summary_by_visit(vitals, paramcd = input$paramcd)$table
   })
 }
 

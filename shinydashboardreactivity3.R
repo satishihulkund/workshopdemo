@@ -50,13 +50,27 @@ sidebar = dashboardSidebar(
 # Dashboard Body ----
 body <- dashboardBody(
   tabItems(
-    tabItem(tabName = "events",plotOutput("event_plot", height = "650px")),
-    tabItem(tabName = "vitals",fluidRow(
-      box(width = 6, plotOutput("visit_plot", height = "550px")),
-      box(width = 6, gt::gt_output("visit_table"))
+    tabItem(
+      tabName = "events",
+      plotOutput("event_plot", height = "650px")
+    ),
+    tabItem(
+      tabName = "vitals",
+      tabBox(
+        title = "Vital Signs Analysis",
+        width = 12,
+        tabPanel(
+          title = "Mean Plot",
+          plotOutput("visit_plot", height = "550px")
+        ),
+        tabPanel(
+          title = "Summary Table",
+          gt::gt_output("visit_table")
+        )
+      )
     )
-    )))
-
+  )
+)
 # 3. UI. dashboardPage() combines the header, sidebar, and body----
 ui <- dashboardPage(header,sidebar,body)
 
