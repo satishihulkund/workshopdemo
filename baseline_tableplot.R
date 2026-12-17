@@ -6,6 +6,7 @@
 
 
 # load libraries and required function 
+rm(list=ls())
 library(dplyr)
 library(ggplot2)
 library(rtables)
@@ -13,7 +14,7 @@ library(gt)
 source("~/workshopdemo/functions.R")
 
 # Writing function which return chart and table for baseline measurements
-build_baseline_charttable <- function(data, parameter) {
+build_baseline_tableplot <- function(data, parameter) {
   
   rows <- select_baseline(data, code = parameter)
   
@@ -30,7 +31,8 @@ build_baseline_charttable <- function(data, parameter) {
       .groups = "drop"
     )
   
-  # 2. Format display table (keeping ARM so rows are identifiable)
+
+  
   summary_table <- stats_df %>%
     transmute(
       `Treatment Arm`          = ARM,
@@ -45,24 +47,33 @@ build_baseline_charttable <- function(data, parameter) {
       subtitle = "Intention-to-Treat Population"
     )
 
+
   param_label <- unique(stats_df$PARAM)[1]
   
-  # 3. Create dot plot object
-  dot_plot <- ggplot(summary_table, aes(x = mean, y = ARM)) +
-    geom_point(size = 3.5, color = "navy") 
+  plot <- ggplot(summary_table, aes(x = ARM, y = mean)) 
+      geom_errorbar(
+      aes(ymin = mean - sd, ymax = mean + sd),
+      width = 0.2,
+      color = "navy",
+      linewidth = 0.8
+    ) +
+    geom_point(size = 3, color = "navy") +
     labs(
-      title = paste0("Baseline ", param_label, " by treatment arm"),
-      x     = paste0("Mean ", param_label),
-      y     = "Planned Treatment Arm"
+      title = paste("Baseline", param_label, "by Treatment Arm"),
+      subtitle = "Error bars represent Mean ± SD",
+      x = "Treatment Arm",
+      y = paste("Mean", param_label)
     ) +
     theme_minimal()
-  
   # 4. Return both outputs as a named list
   list(
     table = summary_table,
-    plot  = dot_plot
+    plot  = plot
   )
 }
 
 # Run and inspect outputs
-chart_vs <- build_baseline_charttable(advs, "SYSBP")
+chart_vs <- build_baseline_tableplot(ex_advs, "DIABP")
+
+
+

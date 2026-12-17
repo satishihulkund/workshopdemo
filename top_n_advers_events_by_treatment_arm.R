@@ -12,8 +12,10 @@ library(ggplot2)
 
 plot_top_events<- function(data, top_n = 5) {
   
-  # Choose the same preferred terms for every arm using the overall event count.
-  top_events <- data %>%
+  adae <- data %>%
+    filter(SAFFL=="Y",!is.na(AEDECOD)) 
+  
+  top_events <- adae %>%
     filter(!is.na(AEDECOD)) %>%
     count(AEDECOD, sort = TRUE, name = "total") %>%
     slice_head(n = 5)

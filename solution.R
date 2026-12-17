@@ -1,10 +1,23 @@
 # excercise  solutions
 
 #1----
+#Using trace back inspect code. 
+#Check distinct param,paramcd in input dataset passs the correct the correct input
 build_baseline_chart(advs,"DIABP")
 
 #2----
-build_baseline_charttable <- function(data, parameter) {
+# move the param_label before summary table is being created
+# Instead of summary_table use the stats_df dataset in the ggplot
+#
+rm(list=ls())
+library(dplyr)
+library(ggplot2)
+library(rtables)
+library(gt)
+source("~/workshopdemo/functions.R")
+
+# Writing function which return chart and table for baseline measurements
+build_baseline_tableplot <- function(data, parameter) {
   
   rows <- select_baseline(data, code = parameter)
   
@@ -21,8 +34,8 @@ build_baseline_charttable <- function(data, parameter) {
       .groups = "drop"
     )
   
-param_label <- unique(stats_df$PARAM)[1]
-  # 2. Format display table (keeping ARM so rows are identifiable)
+  param_label <- unique(stats_df$PARAM)[1]
+  
   summary_table <- stats_df %>%
     transmute(
       `Treatment Arm`          = ARM,
@@ -37,55 +50,69 @@ param_label <- unique(stats_df$PARAM)[1]
       subtitle = "Intention-to-Treat Population"
     )
   
-
-  
-  # 3. Create dot plot object
-  dot_plot <- ggplot(stats_df, aes(x = mean, y = ARM)) +
-    geom_point(size = 3.5, color = "navy") +
-  labs(
-    title = paste0("Baseline ", param_label, " by treatment arm"),
-    x     = paste0("Mean ", param_label),
-    y     = "Planned Treatment Arm"
-  ) +
+  plot <- ggplot(stats_df, aes(x = ARM, y = mean)) +
+    geom_errorbar(
+      aes(ymin = mean - sd, ymax = mean + sd),
+      width = 0.2,
+      color = "navy",
+      linewidth = 0.8
+    ) +
+    geom_point(size = 3, color = "navy") +
+    labs(
+      title = paste("Baseline", param_label, "by Treatment Arm"),
+      subtitle = "Error bars represent Mean ± SD",
+      x = "Treatment Arm",
+      y = paste("Mean", param_label)
+    ) +
     theme_minimal()
-  
   # 4. Return both outputs as a named list
   list(
     table = summary_table,
-    plot  = dot_plot
+    plot  = plot
   )
 }
 
-chart_vs <- build_baseline_charttable(advs, "SYSBP")
+# Run and inspect outputs
+chart_vs <- build_baseline_tableplot(ex_advs, "DIABP")
 chart_vs$table
 chart_vs$plot
 
-
 #3-----
-plot_top_events <- function(data, top_n = 5) {
+#remove pipe opertaor from first block
+rm(list = ls())
+library(dplyr)
+library(ggplot2)
+library(rtables)
+
+plot_top_events <- function(data, top_n) {
   
-  top_events <- data %>%
-    filter(!is.na(AEDECOD)) %>%
-    count(AEDECOD, name = "total") %>%
-    arrange(desc(total))%>%
-    slice_head(n = top_n)
-  
-  # Plotting from the data ----
-  dodge <- position_dodge(width = 0.8)
-  ggplot(top_events , aes(x=AEDECOD,y=total)) +
-    geom_col(position = dodge, width = 0.72) +
-    geom_text(aes(label = total), position = dodge, hjust = -0.2, size = 3.5) +
-    scale_x_discrete(limits = rev(as.character(top_events$AEDECOD))) +
-    scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
-    scale_fill_brewer(palette = "Dark2") +
-    coord_flip() +
-    labs(title = paste("Top", nrow(top_events), "adverse events"),
-         x = "Adverse event preferred term", y = "Number of events") +
-    theme_minimal(base_size = 12) +
-    theme(legend.position = "bottom")
+  adae <- data %>%
+    filter(SAFFL=="Y",!is.na(AEDECOD))
+    
+    top_events<-adae%>%
+      select(USUBJID,AEDECOD,AETERM)%>%
+      count(AEDECOD, name = "total") %>%
+      slice_head(n = top_n)%>%
+      arrange(desc(total))
+    
+    # Plotting from the data ----
+    dodge <- position_dodge(width = 0.8)
+    ggplot(top_events , aes(x=AEDECOD,y=total)) +
+      geom_col(position = dodge, width = 0.72) +
+      geom_text(aes(label = total), position = dodge, hjust = -0.2, size = 3.5) +
+      scale_x_discrete(limits = rev(as.character(top_events$AEDECOD))) +
+      scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
+      scale_fill_brewer(palette = "Dark2") +
+      coord_flip() +
+      labs(title = paste("Top", nrow(top_events), "adverse events"),
+           x = "Adverse event preferred term", y = "Number of events") +
+      theme_minimal(base_size = 12) +
+      theme(legend.position = "bottom")
 }
 
-plot_top_events(ex_adae,top_n=2)
+plot_top_events(ex_adae,top_n=5)
+
+
 
 
 plot_top_events_trt<- function(data, top_n = 5) {

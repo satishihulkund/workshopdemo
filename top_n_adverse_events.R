@@ -9,13 +9,17 @@
 rm(list = ls())
 library(dplyr)
 library(ggplot2)
+library(rtables)
 
-plot_top_events <- function(data, top_n = 5) {
+plot_top_events <- function(data, top_n) {
   
-  top_events <- data %>%
-    filter(!is.na(AEDECOD)) %>%
-    count(AEDECOD, name = "total") %>%
-    slice_head(n = 5)
+  adae <- data %>%
+    filter(SAFFL=="Y",!is.na(AEDECOD)) %>%
+    
+    top_events<-adae%>%
+      select(USUBJID,AEDECOD,AETERM)%>%
+      count(AEDECOD, name = "total") %>%
+      slice_head(n = 5)
 
 # Plotting from the data ----
   dodge <- position_dodge(width = 0.8)
